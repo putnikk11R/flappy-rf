@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Flappy RF — флаг и герб РФ</title>
+<style>
+  html,body{height:100%;margin:0;background:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;user-select:none}
+  #wrap{display:grid;grid-template-rows:auto 1fr auto;gap:8px;height:100%}
+  header{padding:6px 10px 0;text-align:center}
+  h1{margin:0;font-size:18px}
+  #hud{display:flex;justify-content:center;gap:12px;font-weight:700;flex-wrap:wrap}
+  #hud span{background:rgba(255,255,255,.85);padding:4px 8px;border-radius:8px}
+  #game{display:grid;place-items:center}
+  canvas{
+    width: min(100vw - 20px, 520px);
+    height: auto;
+    aspect-ratio: 3/5;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    touch-action:none;
+    background:#fff;
+  }
+  #controls{display:flex;justify-content:center;gap:10px;padding:0 0 12px;flex-wrap:wrap}
+  button{border:none;border-radius:10px;padding:10px 14px;font-weight:800;background:#222;color:#fff;cursor:pointer}
+  button.secondary{background:#555}
+  button:active{transform:translateY(1px)}
+  small{opacity:.8}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>Flappy RF — триколор и герб</h1>
+    <div id="hud">
+      <span>Счёт: <b id="score">0</b></span>
+      <span>Лучший: <b id="best">0</b></span>
+      <span><small>Space/↑/клик/тап — взмах • P — пауза • R — рестарт</small></span>
+    </div>
+  </header>
+  <div id="game">
+    <canvas id="c" width="480" height="800"></canvas>
+  </div>
+  <div id="controls">
+    <button id="btnStart">Старт</button>
+    <button id="btnPause" class="secondary">Пауза</button>
+    <button id="btnReset" class="secondary">Рестарт</button>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");
+let w=canvas.width,h=canvas.height;
+let bird={x:100,y:h/2,vy:0,size:30},gravity=0.5,jump=-8;
+let pipes=[],pipeGap=160,pipeW=70,pipeSpeed=3,score=0,best=0;
+let running=false,paused=false;
+function reset(){
+  bird.y=h/2;bird.vy=0;pipes=[];score=0;
+}
+function addPipe(){
+  let top=Math.random()*(h-pipeGap-200)+50;
+  pipes.push({x:w,y:0,h:top});
+  pipes.push({x:w,y:top+pipeGap,h:h-top-pipeGap});
+}
+function drawFlagBackground(){
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#0039A6";ctx.fillRect(0,h/3,w,h/3);
+  ctx.fillStyle="#D52B1E";ctx.fillRect(0,2*h/3,w,h/3);
+}
+function drawBird(){
+  ctx.save();
+  ctx.translate(bird.x,bird.y);
+  ctx.fillStyle="gold";
+  ctx.beginPath();
+  ctx.arc(0,0,bird.size,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="red";
+  ctx.font="bold 20px sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("ГЕРБ",0,0);
+  ctx.restore();
+}
+function drawPipes(){
+  ctx.fillStyle="green";
+  for(let i=0;i<pipes.length;i++){
+    let p=pipes[i];
+    ctx.fillRect(p.x,p.y,pipeW,p.h);
+  }
+}
+function collide(){
+  if(bird.y+bird.size>h||bird.y-bird.size<0)return true;
+  for(let p of pipes){
+    if(bird.x+bird.size>p.x && bird.x-bird.size<p.x+pipeW &&
+       bird.y+bird.size>p.y && bird.y-bird.size<p.y+p.h){
+      return true;
+    }
+  }
+  return false;
+}
+function loop(){
+  if(!running)return;
+  if(!paused){
+    bird.vy+=gravity;bird.y+=bird.vy;
+    for(let p of pipes){p.x-=pipeSpeed;}
+    if(pipes.length&&pipes[0].x+pipeW<0)pipes.splice(0,2);
+    if(pipes.length<4)addPipe();
+    if(collide()){running=false;best=Math.max(best,score);updateHUD();return;}
+    for(let i=0;i<pipes.length;i+=2){
+      if(pipes[i].x+pipeW<bird.x && !pipes[i].passed){score++;pipes[i].passed=true;}
+    }
+    drawFlagBackground();
+    drawPipes();
+    drawBird();
+    ctx.fillStyle="#000";
+    ctx.font="30px sans-serif";
+    ctx.fillText(score,20,40);
+    updateHUD();
+  }
+  requestAnimationFrame(loop);
+}
+function updateHUD(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("best").textContent=best;
+}
+function flap(){bird.vy=jump;}
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"||e.code==="ArrowUp"){flap();}
+  if(e.code==="KeyR"){reset();running=true;paused=false;loop();}
+  if(e.code==="KeyP"){paused=!paused;if(!paused)loop();}
+});
+canvas.addEventListener("mousedown",flap);
+canvas.addEventListener("touchstart",e=>{e.preventDefault();flap();});
+document.getElementById("btnStart").onclick=()=>{reset();running=true;paused=false;loop();};
+document.getElementById("btnPause").onclick=()=>{paused=!paused;if(!paused)loop();};
+document.getElementById("btnReset").onclick=()=>{reset();running=true;paused=false;loop();};
+drawFlagBackground();drawBird();
+</script>
+</body>
+</html>
